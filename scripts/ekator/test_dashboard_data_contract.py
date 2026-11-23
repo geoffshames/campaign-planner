@@ -132,8 +132,9 @@ class DashboardDataContractTests(unittest.TestCase):
 
     def test_weekly_moves_prioritize_current_cross_platform_hook_evidence(self) -> None:
         for current_move in (
+            "Make the newest episode the destination for every short-form chapter",
+            "Continue the decision-and-consequence sequence",
             "Turn the member-contrast hook into a repeatable series",
-            "Extend the Season 2 teaser with a character-led follow-up",
             "Activate the existing TikTok audience",
             "Build the next release around the trainee-identity hook",
             "Follow the strongest emotional-response storyline",
@@ -144,6 +145,10 @@ class DashboardDataContractTests(unittest.TestCase):
         self.assertIn("function matchedCutStats", COMPONENT)
         self.assertIn("function findEvidenceCut", COMPONENT)
         for publication_id in (
+            "DfzMunCxmuU",
+            "Df14ao9xCXL",
+            "Df9muzUxKXW",
+            "Df-5JD1xpTF",
             "Dfeqbj3Jx4Y",
             "rYbV2Krro4M",
             "7705360911065681170",
@@ -157,12 +162,12 @@ class DashboardDataContractTests(unittest.TestCase):
             self.assertIn(publication_id, COMPONENT)
         self.assertIn("Cross-platform member-contrast signal", COMPONENT)
         self.assertIn("Instagram, TikTok, and YouTube", COMPONENT)
-        self.assertIn("Season 2 teaser signal", COMPONENT)
-        self.assertIn("matched Instagram and YouTube teaser posts hold", COMPONENT)
-        self.assertIn("Route every version to the full-episode playlist", COMPONENT)
+        self.assertIn("weeklyDecisionSequenceIds", COMPONENT)
+        self.assertIn("Route every new Reel, TikTok, Short", COMPONENT)
         expected_order = (
+            "moves.push(newestEpisode",
+            "moves.push(decisionSequence.length",
             "moves.push(memberContrast && memberContrastStats",
-            "moves.push(seasonTwoTeaser && seasonTwoTeaserStats",
             "moves.push(tiktokAudience !== null && tiktokAudience > 0 && tiktokPosts === 0",
             "moves.push(traineeIdentity && traineeIdentityStats",
             "moves.push(emotionalMilestone && emotionalMilestoneStats",
@@ -188,9 +193,11 @@ class DashboardDataContractTests(unittest.TestCase):
         self.assertIn("${compact(tiktokAudience)} followers and no verified official publications", RECOMMENDATIONS)
         self.assertIn("Audience is pending.", RECOMMENDATIONS)
         self.assertIn("first-hour, 24-hour, and 72-hour", RECOMMENDATIONS)
+        self.assertIn("Math.max(tiktok?.postCount ?? 0, tiktokAssets.length)", COMPONENT)
         self.assertIn("Season 2 premise, trainee-identity hook, and emotional milestone storyline", RECOMMENDATIONS)
         for tiktok_state in (
             "Activate the existing TikTok audience",
+            "Publish a third TikTok variation",
             "Use TikTok publishing to set the pacing baseline",
             "Confirm the TikTok audience before activation",
         ):
@@ -201,9 +208,10 @@ class DashboardDataContractTests(unittest.TestCase):
         self.assertNotIn("60,200", RECOMMENDATIONS)
 
     def test_restart_sequence_uses_verified_current_evidence(self) -> None:
-        self.assertIn("is the strongest current matched launch signal across Instagram and YouTube", RECOMMENDATIONS)
-        self.assertIn("Publish a character-led TikTok, Reel, and Short", RECOMMENDATIONS)
-        self.assertIn("Route every version to the full-episode playlist", RECOMMENDATIONS)
+        self.assertIn("verified Instagram and YouTube chapters generated", RECOMMENDATIONS)
+        self.assertIn("one decision in the opening frame", RECOMMENDATIONS)
+        self.assertIn("direct route to the newest full episode", RECOMMENDATIONS)
+        self.assertIn("weeklyDecisionSequenceIds", RECOMMENDATIONS)
         self.assertNotIn("const tiktokSequenceIds = new Set", RECOMMENDATIONS)
 
     def test_weekly_evidence_selector_accepts_youtube_watch_urls(self) -> None:

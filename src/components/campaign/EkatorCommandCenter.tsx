@@ -135,6 +135,12 @@ function firstCaptionLine(caption: string): string {
   return caption.split(/\r?\n/).map((line) => line.trim()).find(Boolean) ?? '';
 }
 
+function newestPublishedEpisode(
+  episodes: Array<{ asset: EkatorAsset; episodeNumber: number }>,
+): { asset: EkatorAsset; episodeNumber: number } | undefined {
+  return [...episodes].sort((a, b) => publicationTime(b.asset) - publicationTime(a.asset))[0];
+}
+
 function findActivePreview(assets: EkatorAsset[], newestFullEpisode?: EkatorAsset): EkatorAsset | undefined {
   const newestFullEpisodeAt = newestFullEpisode ? publicationTime(newestFullEpisode) : 0;
   return [...assets]
@@ -176,6 +182,27 @@ const weeklyCutEvidence = {
   traineeIdentity: { instagramId: 'DcOWibKSkNR', youtubeId: '86SKD1ZdV8U' },
   emotionalMilestone: { instagramId: 'DcLyIEKpZtV', youtubeId: '-pU24FoCLv0' },
 } as const satisfies Record<string, MatchedCutEvidence | MatchedThreePlatformEvidence>;
+
+const weeklyDecisionSequenceIds = [
+  'DfzMunCxmuU',
+  'Df14ao9xCXL',
+  'Df9muzUxKXW',
+  'Df-5JD1xpTF',
+  '3CRXtTkWMBs',
+  'gkB4X0A0gkU',
+  'P2-i8SGnpW8',
+  'w0tRIl90_rI',
+] as const;
+
+function aggregateAssetStats(publications: EkatorAsset[]) {
+  const views = publications.reduce((sum, asset) => sum + (asset.views ?? 0), 0);
+  const interactions = publications.reduce((sum, asset) => sum + knownInteractions(asset), 0);
+  return {
+    views,
+    interactions,
+    interactionRate: views > 0 ? (interactions / views) * 100 : null,
+  };
+}
 
 function publicationId(asset: EkatorAsset): string | null {
   if (!asset.sourceUrl) return null;
@@ -273,11 +300,18 @@ function buildChannels(metrics: DashboardMetrics, assets: EkatorAssetSnapshot, c
   const igAssets = platformAssets('instagram');
   const ttAssets = platformAssets('tiktok');
   const instagramViewAssets = igAssets.filter((asset) => asset.views !== null);
+  const tiktokViewAssets = ttAssets.filter((asset) => asset.views !== null);
   const instagramViews = instagramViewAssets.reduce((sum, asset) => sum + (asset.views ?? 0), 0);
+  const tiktokViews = tiktokViewAssets.reduce((sum, asset) => sum + (asset.views ?? 0), 0);
   const instagramViewCount = instagramViewAssets.length;
+  const tiktokViewCount = tiktokViewAssets.length;
   const instagramInteractions = instagramViewAssets.reduce((sum, asset) => sum + knownInteractions(asset), 0);
+  const tiktokInteractions = tiktokViewAssets.reduce((sum, asset) => sum + knownInteractions(asset), 0);
   const instagramInteractionRate = instagramViews > 0
     ? `${((instagramInteractions / instagramViews) * 100).toFixed(1)}%`
+    : '—';
+  const tiktokInteractionRate = tiktokViews > 0
+    ? `${((tiktokInteractions / tiktokViews) * 100).toFixed(1)}%`
     : '—';
   const youtubeInteractionRate = metrics.youtubeInteractionRate === null ? '—' : `${metrics.youtubeInteractionRate.toFixed(1)}%`;
   const episodeShare = metrics.youtubeTotalViews > 0
@@ -286,13 +320,14 @@ function buildChannels(metrics: DashboardMetrics, assets: EkatorAssetSnapshot, c
   const instagramAudience = ig?.audience ?? 0;
   const youtubeAudience = yt?.audience ?? 0;
   const tiktokAudience = tt?.audience ?? 0;
-  const instagramPostCount = ig?.postCount ?? igAssets.length;
-  const youtubePostCount = yt?.postCount ?? metrics.videoCount;
-  const tiktokPostCount = tt?.postCount ?? ttAssets.length;
+  const instagramPostCount = Math.max(ig?.postCount ?? 0, igAssets.length);
+  const youtubePostCount = Math.max(yt?.postCount ?? 0, metrics.videoCount);
+  // Platform profile metadata can lag the canonical publication listing.
+  const tiktokPostCount = Math.max(tt?.postCount ?? 0, ttAssets.length);
   return [
     { name: 'Instagram', handle: `@${ig?.handle || 'idoltillidie'}`, audience: instagramAudience, postCount: instagramPostCount, posts: `${instagramPostCount} posts`, views: instagramViewCount > 0 ? instagramViews : null, viewCount: instagramViewCount, share: makeShare(instagramAudience), interactionRate: instagramInteractionRate, status: 'strong', role: 'Top-of-funnel audience reservoir', insight: instagramViewCount > 0 ? `${instagramViewCount} verified Instagram Reels have ${compact(instagramViews)} measured views plus likes and comments.` : `${igAssets.length} verified Instagram posts have known interactions; Reel views are collecting.`, action: 'Use current view totals and interaction rates to identify the strongest hooks, then route the audience toward the newest episode.' },
     { name: 'YouTube', handle: `@${yt?.handle || 'Idoltillidie'}`, audience: youtubeAudience, postCount: youtubePostCount, posts: `${youtubePostCount} videos`, views: metrics.hasMeasuredPerformance ? metrics.youtubeTotalViews : null, viewCount: metrics.videoCount, share: makeShare(youtubeAudience), interactionRate: youtubeInteractionRate, status: 'watch', role: 'Documentary home + retargeting anchor', insight: metrics.episodeCount > 0 ? `${metrics.episodeCount} measured episodes hold ${episodeShare.toFixed(1)}% of YouTube views, showing episode-led discovery beyond the subscriber base.` : metrics.hasMeasuredPerformance ? 'Published view data is available, but no episode rows are identified.' : 'Published YouTube performance is temporarily unavailable.', action: metrics.episodeCount > 0 ? 'Use the newest episode as the story anchor, then carry the strongest beats outward through short-form cuts.' : 'Confirm episode titles before changing the long-form publishing plan.' },
-    { name: 'TikTok', handle: `@${tt?.handle || 'idoltillidie'}`, audience: tiktokAudience, postCount: tiktokPostCount, posts: `${tiktokPostCount} videos`, views: null, viewCount: 0, share: makeShare(tiktokAudience), interactionRate: '—', status: tiktokPostCount > 0 ? 'watch' : 'risk', role: 'Dormant owned distribution', insight: tiktokPostCount > 0 ? 'TikTok publishing is active and ready for post-level pacing reads.' : 'There is a meaningful follower base but no official TikTok content, leaving algorithmic inventory unused.', action: 'Post three proven concepts first: the newest episode hook, a character reaction, and a lighter group moment.' },
+    { name: 'TikTok', handle: `@${tt?.handle || 'idoltillidie'}`, audience: tiktokAudience, postCount: tiktokPostCount, posts: `${tiktokPostCount} videos`, views: tiktokViewCount > 0 ? tiktokViews : null, viewCount: tiktokViewCount, share: makeShare(tiktokAudience), interactionRate: tiktokInteractionRate, status: tiktokPostCount > 0 ? 'watch' : 'risk', role: 'Fast-response discovery surface', insight: tiktokViewCount > 0 ? `${tiktokViewCount} verified TikTok publications generated ${compact(tiktokViews)} views with a ${tiktokInteractionRate} interaction rate.` : tiktokPostCount > 0 ? 'TikTok publishing is active and ready for post-level pacing reads.' : 'There is a meaningful follower base but no official TikTok content, leaving algorithmic inventory unused.', action: tiktokViewCount > 0 ? 'Publish a third variation of the member-contrast or repeatable music hook, then compare first-hour, 24-hour, and 72-hour pacing.' : 'Post three proven concepts first: the newest episode hook, a character reaction, and a lighter group moment.' },
   ];
 }
 
@@ -312,7 +347,8 @@ function platformPostCount(
   channelSnapshot: EkatorChannelSnapshot,
 ): number {
   const channel = channelSnapshot.channels.find((candidate) => candidate.platform === platform);
-  return channel?.postCount ?? assets.assets.filter((asset) => asset.platform === platform).length;
+  const assetCount = assets.assets.filter((asset) => asset.platform === platform).length;
+  return Math.max(channel?.postCount ?? 0, assetCount);
 }
 
 function buildAudienceTimeline(channelSnapshot: EkatorChannelSnapshot): AudienceTimelinePoint[] {
@@ -423,7 +459,7 @@ function buildInsights(
     .map((asset) => ({ asset, episodeNumber: fullEpisodeNumberFromCaption(asset.caption) }))
     .filter((entry): entry is { asset: EkatorAsset; episodeNumber: number } => entry.episodeNumber !== null)
     .sort((a, b) => a.episodeNumber - b.episodeNumber);
-  const newestFullEpisode = fullEpisodes.at(-1);
+  const newestFullEpisode = newestPublishedEpisode(fullEpisodes);
   const newestEpisodeNumber = newestFullEpisode?.episodeNumber ?? null;
   const newestEpisodeAsset = newestFullEpisode?.asset;
   const newestEpisodeViews = newestEpisodeAsset?.views ?? 0;
@@ -517,26 +553,56 @@ function buildRecommendations(
     .filter((entry): entry is { asset: EkatorAsset; episodeNumber: number } => entry.episodeNumber !== null)
     .sort((a, b) => a.episodeNumber - b.episodeNumber);
   const firstEpisode = youtubeEpisodes[0];
-  const newestEpisode = youtubeEpisodes.at(-1);
-  const activePreview = findActivePreview(assets.assets, newestEpisode?.asset);
-  const activePreviewRate = activePreview ? interactionRate(activePreview) : null;
-  const activePreviewName = activePreview && isFinalePreviewCaption(activePreview.caption) ? 'finale preview' : 'latest preview';
+  const newestEpisode = newestPublishedEpisode(youtubeEpisodes);
   const memberContrast = findThreePlatformEvidenceCut(assets.assets, weeklyCutEvidence.memberContrast);
-  const seasonTwoTeaser = findEvidenceCut(assets.assets, weeklyCutEvidence.seasonTwoTeaser);
   const traineeIdentity = findEvidenceCut(assets.assets, weeklyCutEvidence.traineeIdentity);
   const emotionalMilestone = findEvidenceCut(assets.assets, weeklyCutEvidence.emotionalMilestone);
+  const decisionSequence = assets.assets.filter((asset) => {
+    const id = publicationId(asset);
+    return id !== null && weeklyDecisionSequenceIds.includes(id as typeof weeklyDecisionSequenceIds[number]) && asset.views !== null;
+  });
   const memberContrastStats = memberContrast ? matchedCutStats(memberContrast) : null;
-  const seasonTwoTeaserStats = seasonTwoTeaser ? matchedCutStats(seasonTwoTeaser) : null;
   const traineeIdentityStats = traineeIdentity ? matchedCutStats(traineeIdentity) : null;
   const emotionalMilestoneStats = emotionalMilestone ? matchedCutStats(emotionalMilestone) : null;
+  const decisionSequenceStats = aggregateAssetStats(decisionSequence);
+  const tiktokAssets = assets.assets.filter((asset) => asset.platform === 'tiktok' && asset.views !== null);
+  const tiktokStats = aggregateAssetStats(tiktokAssets);
   const tiktokPosts = platformPostCount('tiktok', assets, channelSnapshot);
   const tiktokAudience = channelSnapshot.channels.find((channel) => channel.platform === 'tiktok')?.audience ?? null;
   const episodeShare = metrics.youtubeTotalViews > 0 ? (metrics.episodeViews / metrics.youtubeTotalViews) * 100 : null;
-  const latestOwnedPostAt = assets.assets.reduce((latest, asset) => Math.max(latest, publicationTime(asset)), 0);
-  const latestOwnedPostLabel = latestOwnedPostAt > 0
-    ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(latestOwnedPostAt))
-    : null;
   const moves: Omit<Rec, 'rank'>[] = [];
+
+  moves.push(newestEpisode
+    ? {
+        title: 'Make the newest episode the destination for every short-form chapter',
+        why: `The newest full episode has ${compact(newestEpisode.asset.views ?? 0)} current views and ${compact(knownInteractions(newestEpisode.asset))} known interactions${interactionRate(newestEpisode.asset) === null ? '' : ` (${interactionRate(newestEpisode.asset)?.toFixed(1)}% interaction rate)`}.`,
+        move: 'Route every new Reel, TikTok, Short, pinned comment, description, and profile link to the newest full episode and complete playlist.',
+        owner: 'Owned social',
+        impact: 'High',
+      }
+    : {
+        title: 'Confirm the newest full episode before scaling output',
+        why: metrics.hasMeasuredPerformance ? 'Current YouTube performance is available, but no full-episode title is identified.' : 'Current YouTube performance is unavailable.',
+        move: 'Confirm the newest full-episode title, then build the next short-form sequence from its strongest story beats.',
+        owner: 'Content',
+        impact: 'High',
+      });
+
+  moves.push(decisionSequence.length >= 4 && decisionSequenceStats.views > 0
+    ? {
+        title: 'Continue the decision-and-consequence sequence',
+        why: `${decisionSequence.length} verified Instagram and YouTube chapters generated ${compact(decisionSequenceStats.views)} views and ${compact(decisionSequenceStats.interactions)} known interactions${decisionSequenceStats.interactionRate === null ? '' : ` (${decisionSequenceStats.interactionRate.toFixed(1)}% interaction rate)`}.`,
+        move: 'Publish the next chapter with one decision in the opening frame, one visible consequence, and a direct route to the newest full episode.',
+        owner: 'Creative strategy',
+        impact: 'High',
+      }
+    : {
+        title: 'Build the next decision-and-consequence chapter',
+        why: 'The complete matched decision sequence is not available in the current snapshot.',
+        move: 'Lead with one clear decision, show its consequence, and route the chapter to the newest full episode.',
+        owner: 'Creative strategy',
+        impact: 'Medium',
+      });
 
   moves.push(memberContrast && memberContrastStats
     ? {
@@ -554,38 +620,6 @@ function buildRecommendations(
         impact: 'Medium',
       });
 
-  moves.push(seasonTwoTeaser && seasonTwoTeaserStats
-    ? {
-        title: 'Extend the Season 2 teaser with a character-led follow-up',
-        why: `“${seasonTwoTeaser.title}” is the strongest current matched launch signal across Instagram and YouTube, with ${compact(seasonTwoTeaserStats.combinedViews)} views and ${compact(seasonTwoTeaserStats.combinedInteractions)} known interactions${seasonTwoTeaserStats.interactionRate === null ? '' : ` (${seasonTwoTeaserStats.interactionRate.toFixed(1)}% interaction rate)`}.${latestOwnedPostLabel ? ` No verified owned-channel publication has appeared since ${latestOwnedPostLabel}.` : ''}`,
-        move: 'Publish a character-led TikTok, Reel, and Short that keep the same opening premise. Route every version to the full-episode playlist.',
-        owner: 'Owned social',
-        impact: 'High',
-      }
-    : activePreview
-      ? {
-          title: isFinalePreviewCaption(activePreview.caption) ? 'Make the live finale preview the campaign anchor' : 'Make the latest preview the campaign anchor',
-          why: `The live ${activePreviewName} has ${activePreview.views === null ? 'no public view count and' : `${compact(activePreview.views)} current views and`} ${compact(knownInteractions(activePreview))} known interactions${activePreviewRate === null ? '' : ` (${activePreviewRate.toFixed(1)}% interaction rate)`}.`,
-          move: 'Extend the live preview across Reels, Shorts, and TikTok, then route each cut into the episode playlist.',
-          owner: 'Content / clipping',
-          impact: 'High',
-        }
-      : newestEpisode
-        ? {
-            title: `Turn Episode ${newestEpisode.episodeNumber} into a same-day short-form sequence`,
-            why: `The newest full episode has ${compact(newestEpisode.asset.views ?? 0)} current views and ${compact(knownInteractions(newestEpisode.asset))} known interactions${interactionRate(newestEpisode.asset) === null ? '' : ` (${interactionRate(newestEpisode.asset)?.toFixed(1)}% interaction rate)`}.`,
-            move: 'Release one suspense beat, one payoff or reaction beat, and one direct full-episode bridge across Reels, Shorts, and TikTok with the same episode identifier and opening-frame language.',
-            owner: 'Content / clipping',
-            impact: 'High',
-          }
-    : {
-        title: 'Confirm the newest full episode before scaling output',
-        why: metrics.hasMeasuredPerformance ? 'Current YouTube performance is available, but no full-episode title is identified.' : 'Current YouTube performance is unavailable.',
-        move: 'Confirm the newest full-episode title, then build the next short-form sequence from its strongest story beats.',
-        owner: 'Content',
-        impact: 'High',
-      });
-
   moves.push(tiktokAudience !== null && tiktokAudience > 0 && tiktokPosts === 0
     ? {
         title: 'Activate the existing TikTok audience',
@@ -595,13 +629,17 @@ function buildRecommendations(
         impact: 'High',
       }
     : {
-        title: tiktokPosts > 0 ? 'Use TikTok publishing to set the pacing baseline' : 'Confirm the TikTok audience before activation',
-        why: tiktokPosts > 0
-          ? `${tiktokAudience === null ? 'Audience is pending. ' : `${compact(tiktokAudience)} followers. `}${tiktokPosts} verified official ${tiktokPosts === 1 ? 'publication is' : 'publications are'} currently recorded.`
-          : 'TikTok audience or publication coverage is currently unavailable.',
-        move: tiktokPosts > 0
-          ? 'Compare first-hour, 24-hour, and 72-hour performance across the live posts before increasing output.'
-          : 'Restore the current audience and publication read before setting the TikTok sequence.',
+        title: tiktokStats.views > 0 ? 'Publish a third TikTok variation' : tiktokPosts > 0 ? 'Use TikTok publishing to set the pacing baseline' : 'Confirm the TikTok audience before activation',
+        why: tiktokStats.views > 0
+          ? `${tiktokAssets.length} verified TikTok publications generated ${compact(tiktokStats.views)} views and ${compact(tiktokStats.interactions)} known interactions${tiktokStats.interactionRate === null ? '' : ` (${tiktokStats.interactionRate.toFixed(1)}% interaction rate)`}.`
+          : tiktokPosts > 0
+            ? `${tiktokAudience === null ? 'Audience is pending. ' : `${compact(tiktokAudience)} followers. `}${tiktokPosts} verified official ${tiktokPosts === 1 ? 'publication is' : 'publications are'} currently recorded.`
+            : 'TikTok audience or publication coverage is currently unavailable.',
+        move: tiktokStats.views > 0
+          ? 'Publish a third nine-to-fifteen-second variation using member contrast or the repeatable music moment. Compare first-hour, 24-hour, and 72-hour performance.'
+          : tiktokPosts > 0
+            ? 'Compare first-hour, 24-hour, and 72-hour performance across the live posts before increasing output.'
+            : 'Restore the current audience and publication read before setting the TikTok sequence.',
         owner: 'TikTok',
         impact: tiktokPosts > 0 ? 'High' : 'Medium',
       });
@@ -1490,7 +1528,7 @@ function MeasurementTable({ assets, metrics, channelSnapshot }: { assets: Ekator
     if (layer.platform === 'TikTok') {
       const tiktok = channelSnapshot.channels.find((channel) => channel.platform === 'tiktok');
       const tiktokAssets = assets.assets.filter((asset) => asset.platform === 'tiktok');
-      const tiktokPostCount = tiktok?.postCount ?? tiktokAssets.length;
+      const tiktokPostCount = Math.max(tiktok?.postCount ?? 0, tiktokAssets.length);
       return {
         ...layer,
         audience: tiktok?.audience ? `${compact(tiktok.audience)} followers` : '—',

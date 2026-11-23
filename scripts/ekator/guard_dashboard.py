@@ -98,9 +98,10 @@ REQUIRED = [
     "Average interaction pace since publish",
     "interactions/day since publish",
     "Ranked moves for the next 72 hours",
+    "Make the newest episode the destination for every short-form chapter",
+    "Continue the decision-and-consequence sequence",
     "Turn the member-contrast hook into a repeatable series",
     "Cross-platform member-contrast signal",
-    "Extend the Season 2 teaser with a character-led follow-up",
     "Build the next release around the trainee-identity hook",
     "Follow the strongest emotional-response storyline",
     "Use the episodes as the conversion destination",
@@ -112,6 +113,7 @@ REQUIRED = [
 REQUIRED_ANY = [
     (
         "Activate the existing TikTok audience",
+        "Publish a third TikTok variation",
         "Use TikTok publishing to set the pacing baseline",
         "Confirm the TikTok audience before activation",
     ),
