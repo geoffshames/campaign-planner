@@ -133,9 +133,11 @@ class DashboardDataContractTests(unittest.TestCase):
     def test_weekly_moves_prioritize_current_cross_platform_hook_evidence(self) -> None:
         for current_move in (
             "Make the newest episode the destination for every short-form chapter",
-            "Continue the decision-and-consequence sequence",
+            "Continue the M/V-day tension sequence",
+            "Keep the food-conflict story active",
+            "Bring the current storyline to TikTok",
+            "Recut the food-conflict chapter for YouTube",
             "Turn the member-contrast hook into a repeatable series",
-            "Activate the existing TikTok audience",
             "Build the next release around the trainee-identity hook",
             "Follow the strongest emotional-response storyline",
             "Use the episodes as the conversion destination",
@@ -145,10 +147,12 @@ class DashboardDataContractTests(unittest.TestCase):
         self.assertIn("function matchedCutStats", COMPONENT)
         self.assertIn("function findEvidenceCut", COMPONENT)
         for publication_id in (
-            "DfzMunCxmuU",
-            "Df14ao9xCXL",
-            "Df9muzUxKXW",
-            "Df-5JD1xpTF",
+            "DgNRS9ixQhi",
+            "6QBzztxKFw0",
+            "DgNDmlpR6KB",
+            "0z-2JDzG_RY",
+            "DgPoU8EJZrv",
+            "xZJSAmDjmxI",
             "Dfeqbj3Jx4Y",
             "rYbV2Krro4M",
             "7705360911065681170",
@@ -162,13 +166,15 @@ class DashboardDataContractTests(unittest.TestCase):
             self.assertIn(publication_id, COMPONENT)
         self.assertIn("Cross-platform member-contrast signal", COMPONENT)
         self.assertIn("Instagram, TikTok, and YouTube", COMPONENT)
-        self.assertIn("weeklyDecisionSequenceIds", COMPONENT)
+        self.assertIn("mvDayAssets", COMPONENT)
         self.assertIn("Route every new Reel, TikTok, Short", COMPONENT)
         expected_order = (
             "moves.push(newestEpisode",
-            "moves.push(decisionSequence.length",
-            "moves.push(memberContrast && memberContrastStats",
+            "moves.push(mvDayAssets.length",
+            "moves.push(foodConflict && foodConflictStats",
             "moves.push(tiktokAudience !== null && tiktokAudience > 0 && tiktokPosts === 0",
+            "moves.push(foodConflict && foodConflict.instagram.views",
+            "moves.push(memberContrast && memberContrastStats",
             "moves.push(traineeIdentity && traineeIdentityStats",
             "moves.push(emotionalMilestone && emotionalMilestoneStats",
             "moves.push(firstEpisode && newestEpisode",
@@ -197,7 +203,7 @@ class DashboardDataContractTests(unittest.TestCase):
         self.assertIn("Season 2 premise, trainee-identity hook, and emotional milestone storyline", RECOMMENDATIONS)
         for tiktok_state in (
             "Activate the existing TikTok audience",
-            "Publish a third TikTok variation",
+            "Bring the current storyline to TikTok",
             "Use TikTok publishing to set the pacing baseline",
             "Confirm the TikTok audience before activation",
         ):
@@ -207,11 +213,12 @@ class DashboardDataContractTests(unittest.TestCase):
         self.assertIn("missing_any", GUARD)
         self.assertNotIn("60,200", RECOMMENDATIONS)
 
-    def test_restart_sequence_uses_verified_current_evidence(self) -> None:
-        self.assertIn("verified Instagram and YouTube chapters generated", RECOMMENDATIONS)
-        self.assertIn("one decision in the opening frame", RECOMMENDATIONS)
+    def test_current_story_sequences_use_verified_evidence(self) -> None:
+        self.assertIn("matched M/V emergency and pizza chapters generated", RECOMMENDATIONS)
+        self.assertIn("problem visible in the opening second", RECOMMENDATIONS)
         self.assertIn("direct route to the newest full episode", RECOMMENDATIONS)
-        self.assertIn("weeklyDecisionSequenceIds", RECOMMENDATIONS)
+        self.assertIn("foodConflictStats", RECOMMENDATIONS)
+        self.assertNotIn("weeklyDecisionSequenceIds", RECOMMENDATIONS)
         self.assertNotIn("const tiktokSequenceIds = new Set", RECOMMENDATIONS)
 
     def test_weekly_evidence_selector_accepts_youtube_watch_urls(self) -> None:

@@ -177,22 +177,14 @@ type MatchedThreePlatformEvidence = MatchedCutEvidence & {
 };
 
 const weeklyCutEvidence = {
+  mvEmergency: { instagramId: 'DgNRS9ixQhi', youtubeId: '6QBzztxKFw0' },
+  mvPizza: { instagramId: 'DgNDmlpR6KB', youtubeId: '0z-2JDzG_RY' },
+  foodConflict: { instagramId: 'DgPoU8EJZrv', youtubeId: 'xZJSAmDjmxI' },
   memberContrast: { instagramId: 'Dfeqbj3Jx4Y', youtubeId: 'rYbV2Krro4M', tiktokId: '7705360911065681170' },
   seasonTwoTeaser: { instagramId: 'DejijqZJF0Z', youtubeId: 'gaRcoDeKbEQ' },
   traineeIdentity: { instagramId: 'DcOWibKSkNR', youtubeId: '86SKD1ZdV8U' },
   emotionalMilestone: { instagramId: 'DcLyIEKpZtV', youtubeId: '-pU24FoCLv0' },
 } as const satisfies Record<string, MatchedCutEvidence | MatchedThreePlatformEvidence>;
-
-const weeklyDecisionSequenceIds = [
-  'DfzMunCxmuU',
-  'Df14ao9xCXL',
-  'Df9muzUxKXW',
-  'Df-5JD1xpTF',
-  '3CRXtTkWMBs',
-  'gkB4X0A0gkU',
-  'P2-i8SGnpW8',
-  'w0tRIl90_rI',
-] as const;
 
 function aggregateAssetStats(publications: EkatorAsset[]) {
   const views = publications.reduce((sum, asset) => sum + (asset.views ?? 0), 0);
@@ -554,17 +546,18 @@ function buildRecommendations(
     .sort((a, b) => a.episodeNumber - b.episodeNumber);
   const firstEpisode = youtubeEpisodes[0];
   const newestEpisode = newestPublishedEpisode(youtubeEpisodes);
+  const mvEmergency = findEvidenceCut(assets.assets, weeklyCutEvidence.mvEmergency);
+  const mvPizza = findEvidenceCut(assets.assets, weeklyCutEvidence.mvPizza);
+  const foodConflict = findEvidenceCut(assets.assets, weeklyCutEvidence.foodConflict);
   const memberContrast = findThreePlatformEvidenceCut(assets.assets, weeklyCutEvidence.memberContrast);
   const traineeIdentity = findEvidenceCut(assets.assets, weeklyCutEvidence.traineeIdentity);
   const emotionalMilestone = findEvidenceCut(assets.assets, weeklyCutEvidence.emotionalMilestone);
-  const decisionSequence = assets.assets.filter((asset) => {
-    const id = publicationId(asset);
-    return id !== null && weeklyDecisionSequenceIds.includes(id as typeof weeklyDecisionSequenceIds[number]) && asset.views !== null;
-  });
+  const mvDayAssets = [mvEmergency, mvPizza].flatMap((cut) => cut ? [cut.instagram, cut.youtube] : []);
+  const mvDayStats = aggregateAssetStats(mvDayAssets);
+  const foodConflictStats = foodConflict ? matchedCutStats(foodConflict) : null;
   const memberContrastStats = memberContrast ? matchedCutStats(memberContrast) : null;
   const traineeIdentityStats = traineeIdentity ? matchedCutStats(traineeIdentity) : null;
   const emotionalMilestoneStats = emotionalMilestone ? matchedCutStats(emotionalMilestone) : null;
-  const decisionSequenceStats = aggregateAssetStats(decisionSequence);
   const tiktokAssets = assets.assets.filter((asset) => asset.platform === 'tiktok' && asset.views !== null);
   const tiktokStats = aggregateAssetStats(tiktokAssets);
   const tiktokPosts = platformPostCount('tiktok', assets, channelSnapshot);
@@ -588,19 +581,75 @@ function buildRecommendations(
         impact: 'High',
       });
 
-  moves.push(decisionSequence.length >= 4 && decisionSequenceStats.views > 0
+  moves.push(mvDayAssets.length === 4 && mvDayStats.views > 0
     ? {
-        title: 'Continue the decision-and-consequence sequence',
-        why: `${decisionSequence.length} verified Instagram and YouTube chapters generated ${compact(decisionSequenceStats.views)} views and ${compact(decisionSequenceStats.interactions)} known interactions${decisionSequenceStats.interactionRate === null ? '' : ` (${decisionSequenceStats.interactionRate.toFixed(1)}% interaction rate)`}.`,
-        move: 'Publish the next chapter with one decision in the opening frame, one visible consequence, and a direct route to the newest full episode.',
+        title: 'Continue the M/V-day tension sequence',
+        why: `The matched M/V emergency and pizza chapters generated ${compact(mvDayStats.views)} views and ${compact(mvDayStats.interactions)} known interactions across Instagram and YouTube${mvDayStats.interactionRate === null ? '' : ` (${mvDayStats.interactionRate.toFixed(1)}% interaction rate)`}.`,
+        move: 'Publish the next M/V-day chapter with the problem visible in the opening second, one consequential decision, and a direct route to the newest full episode.',
         owner: 'Creative strategy',
         impact: 'High',
       }
     : {
-        title: 'Build the next decision-and-consequence chapter',
-        why: 'The complete matched decision sequence is not available in the current snapshot.',
-        move: 'Lead with one clear decision, show its consequence, and route the chapter to the newest full episode.',
+        title: 'Build the next M/V-day tension chapter',
+        why: 'The two matched M/V-day chapters are not fully available in the current snapshot.',
+        move: 'Lead with the problem in the opening second, show one consequential decision, and route the chapter to the newest full episode.',
         owner: 'Creative strategy',
+        impact: 'Medium',
+      });
+
+  moves.push(foodConflict && foodConflictStats
+    ? {
+        title: 'Keep the food-conflict story active',
+        why: `“${foodConflict.title}” generated ${compact(foodConflictStats.combinedViews)} views and ${compact(foodConflictStats.combinedInteractions)} known interactions across Instagram and YouTube${foodConflictStats.interactionRate === null ? '' : ` (${foodConflictStats.interactionRate.toFixed(1)}% interaction rate)`}.`,
+        move: 'Release the consequence or reaction, then use it as the bridge from the earlier conflict to the newest full episode.',
+        owner: 'Creative strategy',
+        impact: 'High',
+      }
+    : {
+        title: 'Build the next food-conflict chapter',
+        why: 'The matched Instagram and YouTube food-conflict publications are not fully available in the current snapshot.',
+        move: 'Publish a consequence-led continuation with enough opening context for viewers unfamiliar with the series.',
+        owner: 'Creative strategy',
+        impact: 'Medium',
+      });
+
+  moves.push(tiktokAudience !== null && tiktokAudience > 0 && tiktokPosts === 0
+    ? {
+        title: 'Activate the existing TikTok audience',
+        why: `${compact(tiktokAudience)} followers and no verified official publications create an immediate distribution opening. Instagram and YouTube already validate the Season 2 premise, trainee-identity hook, and emotional milestone storyline.`,
+        move: 'Publish those three proven concepts over 72 hours, one per day. Record first-hour, 24-hour, and 72-hour views, follows, comments, saves, and shares for each.',
+        owner: 'TikTok',
+        impact: 'High',
+      }
+    : {
+        title: tiktokStats.views > 0 ? 'Bring the current storyline to TikTok' : tiktokPosts > 0 ? 'Use TikTok publishing to set the pacing baseline' : 'Confirm the TikTok audience before activation',
+        why: tiktokStats.views > 0
+          ? `${tiktokAssets.length} verified TikTok publications generated ${compact(tiktokStats.views)} views and ${compact(tiktokStats.interactions)} known interactions${tiktokStats.interactionRate === null ? '' : ` (${tiktokStats.interactionRate.toFixed(1)}% interaction rate)`}.`
+          : tiktokPosts > 0
+            ? `${tiktokAudience === null ? 'Audience is pending. ' : `${compact(tiktokAudience)} followers. `}${tiktokPosts} verified official ${tiktokPosts === 1 ? 'publication is' : 'publications are'} currently recorded.`
+            : 'TikTok audience or publication coverage is currently unavailable.',
+        move: tiktokStats.views > 0
+          ? 'Publish a nine-to-fifteen-second M/V-day variation with the conflict or failed first-shoot moment in the opening frame, then route viewers to the newest full episode.'
+          : tiktokPosts > 0
+            ? 'Compare first-hour, 24-hour, and 72-hour performance across the live posts before increasing output.'
+            : 'Restore the current audience and publication read before setting the TikTok sequence.',
+        owner: 'TikTok',
+        impact: tiktokPosts > 0 ? 'High' : 'Medium',
+      });
+
+  moves.push(foodConflict && foodConflict.instagram.views !== null && foodConflict.youtube.views !== null
+    ? {
+        title: 'Recut the food-conflict chapter for YouTube',
+        why: `The matched chapter generated ${compact(foodConflict.instagram.views)} Instagram views versus ${compact(foodConflict.youtube.views)} YouTube views. The story is proven, but the current YouTube packaging has not captured comparable distribution.`,
+        move: 'Create a YouTube-native cut with immediate context, larger opening text, and a consequence-led title instead of duplicating the Instagram version.',
+        owner: 'YouTube',
+        impact: 'High',
+      }
+    : {
+        title: 'Confirm the food-conflict platform gap before recutting',
+        why: 'Comparable Instagram and YouTube views for the matched chapter are not fully available.',
+        move: 'Restore the matched platform read before producing a YouTube-specific recut.',
+        owner: 'YouTube',
         impact: 'Medium',
       });
 
@@ -618,30 +667,6 @@ function buildRecommendations(
         move: 'Publish one matched member-pair cut on Instagram, TikTok, and YouTube, then compare the same premise across all three channels.',
         owner: 'Creative strategy',
         impact: 'Medium',
-      });
-
-  moves.push(tiktokAudience !== null && tiktokAudience > 0 && tiktokPosts === 0
-    ? {
-        title: 'Activate the existing TikTok audience',
-        why: `${compact(tiktokAudience)} followers and no verified official publications create an immediate distribution opening. Instagram and YouTube already validate the Season 2 premise, trainee-identity hook, and emotional milestone storyline.`,
-        move: 'Publish those three proven concepts over 72 hours, one per day. Record first-hour, 24-hour, and 72-hour views, follows, comments, saves, and shares for each.',
-        owner: 'TikTok',
-        impact: 'High',
-      }
-    : {
-        title: tiktokStats.views > 0 ? 'Publish a third TikTok variation' : tiktokPosts > 0 ? 'Use TikTok publishing to set the pacing baseline' : 'Confirm the TikTok audience before activation',
-        why: tiktokStats.views > 0
-          ? `${tiktokAssets.length} verified TikTok publications generated ${compact(tiktokStats.views)} views and ${compact(tiktokStats.interactions)} known interactions${tiktokStats.interactionRate === null ? '' : ` (${tiktokStats.interactionRate.toFixed(1)}% interaction rate)`}.`
-          : tiktokPosts > 0
-            ? `${tiktokAudience === null ? 'Audience is pending. ' : `${compact(tiktokAudience)} followers. `}${tiktokPosts} verified official ${tiktokPosts === 1 ? 'publication is' : 'publications are'} currently recorded.`
-            : 'TikTok audience or publication coverage is currently unavailable.',
-        move: tiktokStats.views > 0
-          ? 'Publish a third nine-to-fifteen-second variation using member contrast or the repeatable music moment. Compare first-hour, 24-hour, and 72-hour performance.'
-          : tiktokPosts > 0
-            ? 'Compare first-hour, 24-hour, and 72-hour performance across the live posts before increasing output.'
-            : 'Restore the current audience and publication read before setting the TikTok sequence.',
-        owner: 'TikTok',
-        impact: tiktokPosts > 0 ? 'High' : 'Medium',
       });
 
   moves.push(traineeIdentity && traineeIdentityStats
