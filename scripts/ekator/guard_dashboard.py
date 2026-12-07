@@ -98,15 +98,6 @@ REQUIRED = [
     "Average interaction pace since publish",
     "interactions/day since publish",
     "Ranked moves for the next 72 hours",
-    "Make the newest episode the destination for every short-form chapter",
-    "Continue the M/V-day tension sequence",
-    "Keep the food-conflict story active",
-    "Recut the food-conflict chapter for YouTube",
-    "Turn the member-contrast hook into a repeatable series",
-    "Cross-platform member-contrast signal",
-    "Build the next release around the trainee-identity hook",
-    "Follow the strongest emotional-response storyline",
-    "Use the episodes as the conversion destination",
     "Paid Media",
     "NO VERIFIED DELIVERY",
 ]
@@ -114,10 +105,49 @@ REQUIRED = [
 # Dynamic dashboard branches must render one supported public state per group.
 REQUIRED_ANY = [
     (
+        "Make the newest episode the destination for every short-form chapter",
+        "Confirm the newest full episode before scaling output",
+    ),
+    (
         "Activate the existing TikTok audience",
         "Bring the current storyline to TikTok",
         "Use TikTok publishing to set the pacing baseline",
         "Confirm the TikTok audience before activation",
+    ),
+    (
+        "Continue the M/V-day tension sequence",
+        "Build the next M/V-day tension chapter",
+    ),
+    (
+        "Keep the food-conflict story active",
+        "Build the next food-conflict chapter",
+    ),
+    (
+        "Recut the food-conflict chapter for YouTube",
+        "Confirm the food-conflict platform gap before recutting",
+    ),
+    (
+        "Turn the member-contrast hook into a repeatable series",
+        "Build the next member-pair contrast across all three channels",
+    ),
+    (
+        "Cross-platform member-contrast signal",
+        "Season 2 teaser signal",
+        "Latest preview signal",
+        "Finale preview signal",
+        "Newest episode signal",
+    ),
+    (
+        "Build the next release around the trainee-identity hook",
+        "Rebuild the trainee-identity hook as a matched release",
+    ),
+    (
+        "Follow the strongest emotional-response storyline",
+        "Create the next emotional milestone pair",
+    ),
+    (
+        "Use the episodes as the conversion destination",
+        "Confirm the episode path before the next restart cut",
     ),
 ]
 

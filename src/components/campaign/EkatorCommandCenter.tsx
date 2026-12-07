@@ -581,6 +581,30 @@ function buildRecommendations(
         impact: 'High',
       });
 
+  moves.push(tiktokAudience !== null && tiktokAudience > 0 && tiktokPosts === 0
+    ? {
+        title: 'Activate the existing TikTok audience',
+        why: `${compact(tiktokAudience)} followers and no verified official publications create an immediate distribution opening. Instagram and YouTube already validate the Season 2 premise, trainee-identity hook, and emotional milestone storyline.`,
+        move: 'Publish those three proven concepts over 72 hours, one per day. Record first-hour, 24-hour, and 72-hour views, follows, comments, saves, and shares for each.',
+        owner: 'TikTok',
+        impact: 'High',
+      }
+    : {
+        title: tiktokStats.views > 0 ? 'Bring the current storyline to TikTok' : tiktokPosts > 0 ? 'Use TikTok publishing to set the pacing baseline' : 'Confirm the TikTok audience before activation',
+        why: tiktokStats.views > 0
+          ? `${tiktokAssets.length} verified TikTok publications generated ${compact(tiktokStats.views)} views and ${compact(tiktokStats.interactions)} known interactions${tiktokStats.interactionRate === null ? '' : ` (${tiktokStats.interactionRate.toFixed(1)}% interaction rate)`}.`
+          : tiktokPosts > 0
+            ? `${tiktokAudience === null ? 'Audience is pending. ' : `${compact(tiktokAudience)} followers. `}${tiktokPosts} verified official ${tiktokPosts === 1 ? 'publication is' : 'publications are'} currently recorded.`
+            : 'TikTok audience or publication coverage is currently unavailable.',
+        move: tiktokStats.views > 0
+          ? 'Publish a nine-to-fifteen-second M/V-day variation with the conflict or failed first-shoot moment in the opening frame, then route viewers to the newest full episode.'
+          : tiktokPosts > 0
+            ? 'Compare first-hour, 24-hour, and 72-hour performance across the live posts before increasing output.'
+            : 'Restore the current audience and publication read before setting the TikTok sequence.',
+        owner: 'TikTok',
+        impact: tiktokPosts > 0 ? 'High' : 'Medium',
+      });
+
   moves.push(mvDayAssets.length === 4 && mvDayStats.views > 0
     ? {
         title: 'Continue the M/V-day tension sequence',
@@ -611,30 +635,6 @@ function buildRecommendations(
         move: 'Publish a consequence-led continuation with enough opening context for viewers unfamiliar with the series.',
         owner: 'Creative strategy',
         impact: 'Medium',
-      });
-
-  moves.push(tiktokAudience !== null && tiktokAudience > 0 && tiktokPosts === 0
-    ? {
-        title: 'Activate the existing TikTok audience',
-        why: `${compact(tiktokAudience)} followers and no verified official publications create an immediate distribution opening. Instagram and YouTube already validate the Season 2 premise, trainee-identity hook, and emotional milestone storyline.`,
-        move: 'Publish those three proven concepts over 72 hours, one per day. Record first-hour, 24-hour, and 72-hour views, follows, comments, saves, and shares for each.',
-        owner: 'TikTok',
-        impact: 'High',
-      }
-    : {
-        title: tiktokStats.views > 0 ? 'Bring the current storyline to TikTok' : tiktokPosts > 0 ? 'Use TikTok publishing to set the pacing baseline' : 'Confirm the TikTok audience before activation',
-        why: tiktokStats.views > 0
-          ? `${tiktokAssets.length} verified TikTok publications generated ${compact(tiktokStats.views)} views and ${compact(tiktokStats.interactions)} known interactions${tiktokStats.interactionRate === null ? '' : ` (${tiktokStats.interactionRate.toFixed(1)}% interaction rate)`}.`
-          : tiktokPosts > 0
-            ? `${tiktokAudience === null ? 'Audience is pending. ' : `${compact(tiktokAudience)} followers. `}${tiktokPosts} verified official ${tiktokPosts === 1 ? 'publication is' : 'publications are'} currently recorded.`
-            : 'TikTok audience or publication coverage is currently unavailable.',
-        move: tiktokStats.views > 0
-          ? 'Publish a nine-to-fifteen-second M/V-day variation with the conflict or failed first-shoot moment in the opening frame, then route viewers to the newest full episode.'
-          : tiktokPosts > 0
-            ? 'Compare first-hour, 24-hour, and 72-hour performance across the live posts before increasing output.'
-            : 'Restore the current audience and publication read before setting the TikTok sequence.',
-        owner: 'TikTok',
-        impact: tiktokPosts > 0 ? 'High' : 'Medium',
       });
 
   moves.push(foodConflict && foodConflict.instagram.views !== null && foodConflict.youtube.views !== null

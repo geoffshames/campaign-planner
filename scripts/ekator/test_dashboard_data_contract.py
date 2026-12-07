@@ -170,9 +170,9 @@ class DashboardDataContractTests(unittest.TestCase):
         self.assertIn("Route every new Reel, TikTok, Short", COMPONENT)
         expected_order = (
             "moves.push(newestEpisode",
+            "moves.push(tiktokAudience !== null && tiktokAudience > 0 && tiktokPosts === 0",
             "moves.push(mvDayAssets.length",
             "moves.push(foodConflict && foodConflictStats",
-            "moves.push(tiktokAudience !== null && tiktokAudience > 0 && tiktokPosts === 0",
             "moves.push(foodConflict && foodConflict.instagram.views",
             "moves.push(memberContrast && memberContrastStats",
             "moves.push(traineeIdentity && traineeIdentityStats",
